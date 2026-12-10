@@ -4,6 +4,8 @@ All notable changes to svgdom will be documented in this file.
 
 ## Unreleased
 
+## 0.1.30 - 2026-12-10
+
 ### Fixed
 
 - Cloned elements and attributes without a prefix as they are instead of validating their names again, which made cloning any svg.js canvas throw a Namespace Error since 0.1.28 (#144).
