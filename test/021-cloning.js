@@ -103,4 +103,15 @@ describe('Node cloning', () => {
     assert.equal(clone.attributes[0].localName, 'xmlns')
     assert.equal(clone.getAttribute('xmlns'), svgNS)
   })
+
+  it('clones elements whose name is only valid without namespace validation', () => {
+    const document = createSVGDocument()
+    const element = document.createElement('xmlns')
+
+    const clone = element.cloneNode()
+
+    assert.equal(clone.prefix, null)
+    assert.equal(clone.localName, 'xmlns')
+    assert.equal(clone.namespaceURI, element.namespaceURI)
+  })
 })
