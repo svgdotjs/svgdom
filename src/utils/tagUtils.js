@@ -214,14 +214,18 @@ const cloneShallow = (node, document) => {
       })
     case node.DOCUMENT_FRAGMENT_NODE:
       return document.createDocumentFragment()
+    // A clone copies namespace, prefix and local name without validating them
+    // again (https://dom.spec.whatwg.org/#concept-node-clone). Without a prefix
+    // the local name is the whole name, so the namespace-unaware path recreates
+    // it as is. The namespace-aware path would reject names that were valid to
+    // create, e.g. a plain `xmlns` attribute set with setAttribute() by svg.js,
+    // and would turn a colon in a local name into a prefix.
     case node.ELEMENT_NODE:
-      // Namespace-unaware factories keep a colon in localName; routing such a
-      // name through the namespace-aware path would reinterpret it as a prefix.
-      return node.prefix === null && node.localName.includes(':')
+      return node.prefix === null
         ? document.createElementNS(node.namespaceURI, node.localName, true)
         : document.createElementNS(node.namespaceURI, qualifiedName(node))
     case node.ATTRIBUTE_NODE:
-      return node.prefix === null && node.localName.includes(':')
+      return node.prefix === null
         ? document.createAttributeNS(node.namespaceURI, node.localName, true)
         : document.createAttributeNS(node.namespaceURI, qualifiedName(node))
     case node.TEXT_NODE:
