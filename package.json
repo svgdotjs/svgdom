@@ -16,7 +16,9 @@
     "test": "mocha --timeout 15000",
     "lint": "eslint .",
     "format": "prettier . --write",
-    "format:check": "prettier . --check"
+    "format:check": "prettier . --check",
+    "preversion": "node .github/scripts/changelog.js check",
+    "version": "node .github/scripts/changelog.js release && git add changelog.md"
   },
   "repository": {
     "type": "git",
