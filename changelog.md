@@ -4,6 +4,10 @@ All notable changes to svgdom will be documented in this file.
 
 ## Unreleased
 
+### Fixed
+
+- Resolved font-relative, absolute and percentage lengths in text positions when calculating bounding boxes (#140).
+
 ## 0.1.30 - 2026-12-10
 
 ### Fixed
