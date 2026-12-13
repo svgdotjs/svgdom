@@ -116,7 +116,7 @@ export class SVGLength {
  * attribute is not of the correct format or if the attribute is not present on
  * the element, value 0 and unit SVG_LENGTHTYPE_NUMBER are returned.
  */
-function parseValue(valueString, fallback = true) {
+export function parseValue(valueString, fallback = true) {
   const [, rawValue, rawUnit] = (valueString || '').match(valuePattern) || []
   const unit = unitByString[(rawUnit || '').toLowerCase()]
   if (rawValue !== undefined && unit !== undefined) {
@@ -132,7 +132,7 @@ function parseValue(valueString, fallback = true) {
 /**
  * @param {number} unit  Unit constant
  */
-function getUnitFactor(unit) {
+export function getUnitFactor(unit) {
   const unitFactor = unitFactors.get(unit)
   if (unitFactor === undefined) {
     throw new Error(unitFactor + ' is not a known unit constant')

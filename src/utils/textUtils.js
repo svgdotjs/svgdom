@@ -4,9 +4,7 @@ import * as defaults from './defaults.js'
 import { Box, NoBox } from '../other/Box.js'
 import { getConfig, getFonts } from '../config.js'
 
-export const textBBox = function (text, x, y, details) {
-  if (!text) return new NoBox()
-
+const getFont = details => {
   const config = getConfig()
   const preloaded = getFonts()
 
@@ -17,10 +15,6 @@ export const textBBox = function (text, x, y, details) {
     config.fontFamilyMappings
   )
   const fontDir = config.fontDir || defaults.fontDir
-  let fontSize = parseFloat(details.fontSize)
-  if (isNaN(fontSize)) {
-    fontSize = defaults.fontSize
-  }
   let fontFamily
   let font
 
@@ -45,12 +39,26 @@ export const textBBox = function (text, x, y, details) {
       console.warn(
         `Could not open font "${fontFamily}" in file "${filename}". ${e.toString()}`
       )
-      return new NoBox()
+      return null
     }
 
     preloaded[fontFamily] = font
   }
 
+  return font
+}
+
+export const getXHeight = details => {
+  const font = getFont(details)
+  return font?.xHeight ? font.xHeight / font.unitsPerEm : 0.5
+}
+
+export const textBBox = function (text, x, y, details) {
+  if (!text) return new NoBox()
+
+  const font = getFont(details)
+  if (!font) return new NoBox()
+  const { fontSize } = details
   const fontHeight = font.ascent - font.descent
   const lineHeight =
     fontHeight > font.unitsPerEm ? fontHeight : fontHeight + font.lineGap
