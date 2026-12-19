@@ -12,6 +12,20 @@ const closeTo = (actual, expected) =>
   assert.ok(Math.abs(actual - expected) < 1e-10, `${actual} != ${expected}`)
 
 describe('SVGMatrix', () => {
+  it('returns an inverse without changing the forward transform', () => {
+    const matrix = new SVGMatrix().translate(5, 7).scale(2)
+    const inverse = matrix.inverse()
+
+    assert.notStrictEqual(inverse, matrix)
+    const point = transformed(matrix, 3, 4)
+    closeTo(point.x, 11)
+    closeTo(point.y, 15)
+
+    const original = point.matrixTransform(inverse)
+    closeTo(original.x, 3)
+    closeTo(original.y, 4)
+  })
+
   it('rotates around a center with a zero x coordinate', () => {
     const point = transformed(new SVGMatrix().rotate(90, 0, 10))
 

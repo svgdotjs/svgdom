@@ -4,6 +4,10 @@ All notable changes to svgdom will be documented in this file.
 
 ## Unreleased
 
+### Fixed
+
+- `SVGMatrix.inverse()` now returns a new matrix without changing the original transform.
+
 ## 0.1.30 - 2026-12-10
 
 ### Fixed
