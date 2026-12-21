@@ -52,7 +52,7 @@ const unitFactors = new Map([
 ])
 
 const valuePattern =
-  /^\s*([+-]?[0-9]*[.]?[0-9]+(?:e[+-]?[0-9]+)?)(em|ex|px|in|cm|mm|pt|pc|%)?\s*$/i
+  /^\s*([+-]?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+)(?:e[+-]?[0-9]+)?)(em|ex|px|in|cm|mm|pt|pc|%)?\s*$/i
 
 export class SVGLength {
   element
