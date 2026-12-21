@@ -42,15 +42,7 @@ export class SVGMatrix {
     var ne = -(na * e + nc * f)
     var nf = -(nb * e + nd * f)
 
-    // Construct the inverted matrix
-    this.a = na
-    this.b = nb
-    this.c = nc
-    this.d = nd
-    this.e = ne
-    this.f = nf
-
-    return this
+    return matrixFactory(na, nb, nc, nd, ne, nf)
   }
 
   multiply(m) {
