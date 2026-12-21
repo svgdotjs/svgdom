@@ -4,6 +4,8 @@ All notable changes to svgdom will be documented in this file.
 
 ## Unreleased
 
+## 0.1.31 - 2026-12-21
+
 ### Fixed
 
 - Resolved font-relative (`em`, `ex`, `rem`), absolute and percentage lengths in text positions and font sizes when calculating bounding boxes (#140).
