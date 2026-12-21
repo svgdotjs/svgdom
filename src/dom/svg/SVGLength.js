@@ -130,6 +130,14 @@ export function parseValue(valueString, fallback = true) {
 }
 
 /**
+ * @param {string} valueString
+ * @return {boolean}  Whether the string is a number with a supported unit
+ */
+export function isLength(valueString) {
+  return valuePattern.test(valueString)
+}
+
+/**
  * @param {number} unit  Unit constant
  */
 export function getUnitFactor(unit) {

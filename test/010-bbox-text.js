@@ -86,4 +86,40 @@ describe('bbox-text', () => {
     svg.innerHTML = '<text x="140" y="90">x</text>'
     assert.deepStrictEqual(box, svg.firstChild.getBBox())
   })
+  it('resolves rem against the font size of the root element', () => {
+    const svg = createSVGWindow().document.documentElement
+    svg.innerHTML =
+      '<g font-size="30"><text x="1rem" font-size="1.25rem">x</text></g>'
+    const text = svg.firstChild.firstChild
+    const box = text.getBBox()
+    text.setAttribute('x', '16')
+    text.setAttribute('font-size', '20')
+    assert.deepStrictEqual(box, text.getBBox())
+
+    text.setAttribute('font-size', '2rem')
+    svg.setAttribute('font-size', '1.5rem')
+    const relative = text.getBBox()
+    text.setAttribute('font-size', '48')
+    assert.deepStrictEqual(relative, text.getBBox())
+  })
+
+  it('inherits the font size when the unit is not supported', () => {
+    const svg = createSVGWindow().document.documentElement
+    svg.innerHTML = '<g font-size="30"><text font-size="2vw">x</text></g>'
+    const text = svg.firstChild.firstChild
+    const box = text.getBBox()
+    text.removeAttribute('font-size')
+    assert.deepStrictEqual(box, text.getBBox())
+    assert(box.width > 0)
+  })
+
+  it('ignores invalid text positions', () => {
+    const svg = createSVGWindow().document.documentElement
+    svg.innerHTML =
+      '<text x="50"><tspan>a</tspan><tspan x="abc">b</tspan></text>'
+    const text = svg.firstChild
+    const box = text.getBBox()
+    text.lastChild.removeAttribute('x')
+    assert.deepStrictEqual(box, text.getBBox())
+  })
 })
