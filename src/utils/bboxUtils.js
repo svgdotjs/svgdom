@@ -1,6 +1,13 @@
 import * as pathUtils from './pathUtils.js'
 import * as regex from './regex.js'
 import * as textUtils from './textUtils.js'
+import * as defaults from './defaults.js'
+import {
+  SVGLength,
+  parseValue,
+  getUnitFactor,
+  isLength
+} from '../dom/svg/SVGLength.js'
 import { NoBox } from '../other/Box.js'
 import { NodeIterator } from './NodeIterator.js'
 import { NodeFilter } from '../dom/NodeFilter.js'
@@ -153,25 +160,68 @@ const getTextBBoxes = function (
 const isNotEmptyBox = box =>
   box.x !== 0 || box.y !== 0 || box.width !== 0 || box.height !== 0
 
+const viewportSize = (node, axis) => {
+  const viewport = node.viewportElement
+  if (!viewport) return 0
+  const viewBox = viewport
+    .getAttribute('viewBox')
+    ?.trim()
+    .split(regex.delimiter)
+  if (viewBox?.length === 4) return Number(viewBox[axis === 'x' ? 2 : 3])
+
+  const size = viewport.getAttribute(axis === 'x' ? 'width' : 'height')
+  return size
+    ? resolveLength(viewport, size, axis)
+    : viewportSize(viewport, axis)
+}
+
+// Converts a length to user units
+// Returns null for invalid values and unsupported units, so that they are ignored
+const resolveLength = (node, length, axis) => {
+  // rem is the em of the root element. The root itself is resolved against the default font size
+  if (regex.rem.test(length)) {
+    const root = node?.ownerDocument?.documentElement ?? node
+    return resolveLength(root, length.replace(regex.rem, 'em'))
+  }
+
+  if (!isLength(length)) return null
+
+  const [value, unit] = parseValue(length)
+
+  switch (unit) {
+    case SVGLength.SVG_LENGTHTYPE_PERCENTAGE:
+      // A font size is relative to the parent font, coordinates to the viewport
+      return (
+        (value / 100) *
+        (axis ? viewportSize(node, axis) : getFontDetails(node).fontSize)
+      )
+    case SVGLength.SVG_LENGTHTYPE_EMS:
+      return value * getFontDetails(node).fontSize
+    case SVGLength.SVG_LENGTHTYPE_EXS: {
+      const details = getFontDetails(node)
+      return value * details.fontSize * textUtils.getXHeight(details)
+    }
+    default:
+      return value * getUnitFactor(unit)
+  }
+}
+
+const getLengths = (node, attribute, axis) =>
+  (node.getAttribute(attribute) || '')
+    .split(regex.delimiter)
+    .filter(length => length !== '')
+    .map(length => resolveLength(node, length, axis))
+
 // This function either updates pos, dx and dy (when its an element) or calculates the boxes for text with the passed arguments
 // All arguments are passed by reference so dont overwrite them (treat them as const!)
 // TODO: Break this into two functions?
 const getPositionDetailsFor = (node, pos, dx, dy, boxes) => {
   if (node.nodeType === node.ELEMENT_NODE) {
-    const x = parseFloat(node.getAttribute('x'))
-    const y = parseFloat(node.getAttribute('y'))
+    pos.x = getLengths(node, 'x', 'x')[0] ?? pos.x
+    pos.y = getLengths(node, 'y', 'y')[0] ?? pos.y
 
-    pos.x = isNaN(x) ? pos.x : x
-    pos.y = isNaN(y) ? pos.y : y
-
-    const dx0 = (node.getAttribute('dx') || '')
-      .split(regex.delimiter)
-      .filter(num => num !== '')
-      .map(parseFloat)
-    const dy0 = (node.getAttribute('dy') || '')
-      .split(regex.delimiter)
-      .filter(num => num !== '')
-      .map(parseFloat)
+    const dx0 = getLengths(node, 'dx', 'x')
+    const dy0 = getLengths(node, 'dy', 'y')
 
     // TODO: eventually replace only as much values as we have text chars (node.textContent.length) because we could end up adding to much
     // replace initial values with node values if present
@@ -206,6 +256,9 @@ const getPositionDetailsFor = (node, pos, dx, dy, boxes) => {
 }
 
 const getFontDetails = node => {
+  if (!node || node.nodeType === node.DOCUMENT_NODE) {
+    return { fontSize: defaults.fontSize }
+  }
   if (node.nodeType === node.TEXT_NODE) node = node.parentNode
 
   let fontSize = null
@@ -220,13 +273,15 @@ const getFontDetails = node => {
     'tref',
     'textPath',
     'altGlyph',
+    'svg',
     'g'
   ]
 
   do {
     // TODO: stop on
-    if (!fontSize) {
-      fontSize = node.style.fontSize || node.getAttribute('font-size')
+    if (fontSize === null) {
+      const size = node.style.fontSize || node.getAttribute('font-size')
+      if (size) fontSize = resolveLength(node.parentNode, size)
     }
     if (!fontFamily) {
       fontFamily = node.style.fontFamily || node.getAttribute('font-family')
@@ -256,7 +311,7 @@ const getFontDetails = node => {
 
   return {
     fontFamily,
-    fontSize,
+    fontSize: fontSize ?? defaults.fontSize,
     letterSpacing,
     textAnchor: textAnchor || 'start',
     // TODO: use central for writing-mode === horizontal https://developer.mozilla.org/en-US/docs/Web/SVG/Attribute/dominant-baseline

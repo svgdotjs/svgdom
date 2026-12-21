@@ -52,7 +52,7 @@ const unitFactors = new Map([
 ])
 
 const valuePattern =
-  /^\s*([+-]?[0-9]*[.]?[0-9]+(?:e[+-]?[0-9]+)?)(em|ex|px|in|cm|mm|pt|pc|%)?\s*$/i
+  /^\s*([+-]?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+)(?:e[+-]?[0-9]+)?)(em|ex|px|in|cm|mm|pt|pc|%)?\s*$/i
 
 export class SVGLength {
   element
@@ -116,7 +116,7 @@ export class SVGLength {
  * attribute is not of the correct format or if the attribute is not present on
  * the element, value 0 and unit SVG_LENGTHTYPE_NUMBER are returned.
  */
-function parseValue(valueString, fallback = true) {
+export function parseValue(valueString, fallback = true) {
   const [, rawValue, rawUnit] = (valueString || '').match(valuePattern) || []
   const unit = unitByString[(rawUnit || '').toLowerCase()]
   if (rawValue !== undefined && unit !== undefined) {
@@ -130,9 +130,17 @@ function parseValue(valueString, fallback = true) {
 }
 
 /**
+ * @param {string} valueString
+ * @return {boolean}  Whether the string is a number with a supported unit
+ */
+export function isLength(valueString) {
+  return valuePattern.test(valueString)
+}
+
+/**
  * @param {number} unit  Unit constant
  */
-function getUnitFactor(unit) {
+export function getUnitFactor(unit) {
   const unitFactor = unitFactors.get(unit)
   if (unitFactor === undefined) {
     throw new Error(unitFactor + ' is not a known unit constant')

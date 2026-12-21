@@ -6,6 +6,8 @@ All notable changes to svgdom will be documented in this file.
 
 ### Fixed
 
+- Resolved font-relative (`em`, `ex`, `rem`), absolute and percentage lengths in text positions and font sizes when calculating bounding boxes (#140).
+- Inherited `font-size` from `svg` elements when calculating text bounding boxes (#140).
 - `SVGMatrix.inverse()` now returns a new matrix without changing the original transform.
 
 ## 0.1.30 - 2026-12-10

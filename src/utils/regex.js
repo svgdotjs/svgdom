@@ -4,6 +4,9 @@ export const transforms = /\)\s*,?\s*/
 // split at whitespace and comma
 export const delimiter = /[\s,]+/
 
+// matches the rem unit of a length
+export const rem = /rem\s*$/i
+
 // The following regex are used to parse the d attribute of a path
 
 // Matches all hyphens which are not after an exponent
