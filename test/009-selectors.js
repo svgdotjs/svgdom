@@ -307,6 +307,32 @@ describe('CssQuery - Single Selector', function () {
   })
 })
 
+describe('CssQuery - Escaped Class Names', function () {
+  it('matches the element with the unescaped class', function () {
+    const parent = document.createElement('div')
+    const first = document.createElement('div')
+    first.setAttribute('class', 'md:flex größe')
+    const second = document.createElement('div')
+    second.setAttribute('class', 'md:flex a.b')
+    second.setAttribute('x', '')
+    const third = document.createElement('div')
+    third.setAttribute('class', 'md flex a b')
+    third.setAttribute('x', '')
+
+    parent.appendChild(first)
+    parent.appendChild(second)
+    parent.appendChild(third)
+
+    const matches = selector => [...parent.querySelectorAll(selector)]
+
+    assert.deepStrictEqual(matches('.md\\:flex'), [first, second])
+    assert.deepStrictEqual(matches('.md\\:flex:first-child'), [first])
+    assert.deepStrictEqual(matches('.größe'), [first])
+    assert.deepStrictEqual(matches('.a\\.b[x]'), [second])
+    assert.deepStrictEqual(matches('div:not(.md\\:flex)'), [third])
+  })
+})
+
 describe('CssQuery - Multiple Selectors', function () {
   it('parses a simple selector list', function () {
     const query = new CssQuery('div, span')
