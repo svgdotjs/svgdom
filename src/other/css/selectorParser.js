@@ -275,10 +275,11 @@ export const parseCompoundSelector = selector => {
       node.slice(0, match.index) + node.slice(match.index + match[0].length)
   }
 
-  while ((match = /\.([\w-]+)/g.exec(node))) {
-    compound.classList.push(match[1])
-    node =
-      node.slice(0, match.index) + node.slice(match.index + match[0].length)
+  while (node.startsWith('.')) {
+    const className = parseEscapedIdentifier(node.slice(1))
+    if (!className) break
+    compound.classList.push(className.value)
+    node = node.slice(className.length + 1)
   }
 
   if (node) throw new InvalidSelectorError(`Invalid selector: ${node}`)

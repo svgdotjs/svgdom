@@ -4,6 +4,10 @@ All notable changes to svgdom will be documented in this file.
 
 ## Unreleased
 
+### Fixed
+
+- Class selectors with escaped or non-ASCII characters, such as `.md\:flex` and `.größe`, now match instead of throwing.
+
 ## 0.1.31 - 2026-12-21
 
 ### Fixed
