@@ -32,15 +32,9 @@ export class Point {
     return new Point(this.x + p.x, this.y + p.y)
   }
 
+  // Signed angle in radians. atan2 stays precise for (anti)parallel vectors, acos does not
   angleTo(p) {
-    let sign = Math.sign(this.x * p.y - this.y * p.x)
-    sign = sign || 1
-    return (
-      sign *
-      Math.acos(
-        Math.round((this.dot(p) / (this.abs() * p.abs())) * 1000000) / 1000000
-      )
-    )
+    return Math.atan2(this.x * p.y - this.y * p.x, this.dot(p))
   }
 
   // Clone point
