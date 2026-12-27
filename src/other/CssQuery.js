@@ -1,4 +1,4 @@
-import { html } from '../utils/namespaces.js'
+import { html, xlink } from '../utils/namespaces.js'
 import {
   InvalidSelectorError,
   parseCompoundSelector,
@@ -183,9 +183,13 @@ const getAttributeValues = (prefix, name, node) => {
       .filter(attr => attr.localName === name)
       .map(attr => attr.value)
   }
-  const attr = prefix
-    ? node.getAttributeNode(prefix + ':' + name)
-    : node.getAttributeNodeNS(null, name)
+  // Selectors cannot declare prefixes, so they are compared with the written name.
+  // xlink is well-known and also finds attributes that were set without its prefix.
+  const attr =
+    (prefix === 'xlink' && node.getAttributeNodeNS(xlink, name)) ||
+    (prefix
+      ? node.getAttributeNode(prefix + ':' + name)
+      : node.getAttributeNodeNS(null, name))
   return attr ? [attr.value] : []
 }
 
