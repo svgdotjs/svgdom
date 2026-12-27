@@ -4,6 +4,8 @@ All notable changes to svgdom will be documented in this file.
 
 ## Unreleased
 
+## 0.1.32 - 2026-12-27
+
 ### Fixed
 
 - Fixed the bounding boxes of ellipses and arcs, including transformed, large and almost closed ones (#149).
