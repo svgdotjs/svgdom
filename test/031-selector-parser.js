@@ -56,6 +56,49 @@ describe('selector parser', () => {
     }
   })
 
+  it('parses escaped and non-ASCII tag names', () => {
+    const tags = {
+      größe: 'größe',
+      'gr\\f6\\df e': 'größe',
+      'x\\:foo.a[b]': 'x:foo',
+      '*.a': '*'
+    }
+
+    for (const [selector, expected] of Object.entries(tags)) {
+      const [[[, compound]]] = parseSelector(selector)
+      assert.equal(compound.tag, expected)
+    }
+  })
+
+  it('parses escaped and non-ASCII attribute names', () => {
+    const parse = selector => {
+      const [[[, compound]]] = parseSelector(selector)
+      const [{ prefix, name, operator, value }] = compound.attrs
+      return [prefix, name, operator, value]
+    }
+
+    assert.deepEqual(parse('[größe]'), [null, 'größe', '*', ''])
+    assert.deepEqual(parse('[a\\:b="c"]'), [null, 'a:b', '=', 'c'])
+    assert.deepEqual(parse('[a\\3a b|=c]'), [null, 'a:b', '|=', 'c'])
+    assert.deepEqual(parse('[a\\.b|c\\]d~=e]'), ['a.b', 'c]d', '~=', 'e'])
+    assert.deepEqual(parse('[*|größe]'), ['*', 'größe', '*', ''])
+  })
+
+  it('parses classes and attributes in any order', () => {
+    const [[[, compound]]] = parseSelector('[a].b\\[c\\][d=e].f')
+    assert.deepEqual(compound.classList, ['b[c]', 'f'])
+    assert.deepEqual(
+      compound.attrs.map(attr => attr.name),
+      ['a', 'd']
+    )
+  })
+
+  it('rejects malformed tag and attribute names', () => {
+    for (const selector of ['\\*', 'a\\', '[a\\]', '[]', '[a|]', '.a[b]c']) {
+      assert.throws(() => parseSelector(selector), InvalidSelectorError)
+    }
+  })
+
   it('supports forgiving selector-list parsing explicitly', () => {
     assert.equal(parseSelector('.valid, ???', { forgiving: true }).length, 1)
     assert.throws(() => parseSelector('.valid, ???'), InvalidSelectorError)

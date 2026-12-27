@@ -240,6 +240,43 @@ const extractPseudos = selector => {
   return { pseudos, remainder }
 }
 
+// Parses [name], [prefix|name] and [name operator value i] at the start of the string
+const parseAttribute = selector => {
+  let prefix = null
+  let index = 1
+
+  if (selector.startsWith('*|', index)) {
+    prefix = '*'
+    index += 2
+  } else {
+    const identifier = parseEscapedIdentifier(selector.slice(index))
+    const end = index + (identifier?.length || 0)
+    // `|=` is an operator and not the end of a prefix
+    if (identifier && selector[end] === '|' && selector[end + 1] !== '=') {
+      prefix = identifier.value
+      index = end + 1
+    }
+  }
+
+  const name = parseEscapedIdentifier(selector.slice(index))
+  if (!name) return null
+  index += name.length
+
+  const match = selector.slice(index).match(/^(?:([=^~$|*]+)(.+?)( +[iI])?)?\]/)
+  if (!match) return null
+
+  return {
+    attr: {
+      prefix,
+      name: name.value,
+      operator: match[1] || '*',
+      value: removeQuotes((match[2] || '').trim()),
+      insensitive: !!match[3]
+    },
+    length: index + match[0].length
+  }
+}
+
 export const parseCompoundSelector = selector => {
   // Remove each recognized component from a working string. Any remainder is
   // syntax this lightweight parser did not understand and must not be ignored.
@@ -251,35 +288,37 @@ export const parseCompoundSelector = selector => {
     node = node.slice(0, id.index) + node.slice(id.index + id.length)
   }
 
-  let match = node.match(/^[\w-]+|^\*/)
-  if (match) {
-    compound.tag = match[0]
-    node = node.slice(compound.tag.length)
+  if (node.startsWith('*')) {
+    compound.tag = '*'
+    node = node.slice(1)
+  } else {
+    const tag = parseEscapedIdentifier(node)
+    // An escaped * is not the universal selector and no element has that name
+    if (tag && tag.value !== '*') {
+      compound.tag = tag.value
+      node = node.slice(tag.length)
+    }
   }
 
   const parsedPseudos = extractPseudos(node)
   compound.pseudos = parsedPseudos.pseudos
   node = parsedPseudos.remainder
 
-  while (
-    (match = /\[([\w-*]+\|)?([\w-]+)(([=^~$|*]+)(.+?)( +[iI])?)?\]/g.exec(node))
-  ) {
-    compound.attrs.push({
-      prefix: match[1] ? match[1].slice(0, -1) : null,
-      name: match[2],
-      operator: match[4] || '*',
-      value: removeQuotes((match[5] || '').trim()),
-      insensitive: !!match[6]
-    })
-    node =
-      node.slice(0, match.index) + node.slice(match.index + match[0].length)
-  }
-
-  while (node.startsWith('.')) {
-    const className = parseEscapedIdentifier(node.slice(1))
-    if (!className) break
-    compound.classList.push(className.value)
-    node = node.slice(className.length + 1)
+  // Only classes and attributes are left. They can be in any order
+  while (node) {
+    if (node.startsWith('.')) {
+      const className = parseEscapedIdentifier(node.slice(1))
+      if (!className) break
+      compound.classList.push(className.value)
+      node = node.slice(className.length + 1)
+    } else if (node.startsWith('[')) {
+      const attribute = parseAttribute(node)
+      if (!attribute) break
+      compound.attrs.push(attribute.attr)
+      node = node.slice(attribute.length)
+    } else {
+      break
+    }
   }
 
   if (node) throw new InvalidSelectorError(`Invalid selector: ${node}`)

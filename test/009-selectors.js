@@ -333,6 +333,27 @@ describe('CssQuery - Escaped Class Names', function () {
   })
 })
 
+describe('CssQuery - Escaped Tag and Attribute Names', function () {
+  it('matches the element with the unescaped names', function () {
+    const parent = document.createElement('div')
+    const first = document.createElement('größe')
+    first.setAttribute('data-a:b', 'x')
+    const second = document.createElementNS('urn:x', 'x:foo')
+    second.setAttribute('größe', '1')
+
+    parent.appendChild(first)
+    parent.appendChild(second)
+
+    const matches = selector => [...parent.querySelectorAll(selector)]
+
+    assert.deepStrictEqual(matches('größe'), [first])
+    assert.deepStrictEqual(matches('gr\\f6\\df e[data-a\\:b=x]'), [first])
+    assert.deepStrictEqual(matches('x\\:foo'), [second])
+    assert.deepStrictEqual(matches('[größe="1"]:last-child'), [second])
+    assert.deepStrictEqual(matches(':not([data-a\\:b])'), [second])
+  })
+})
+
 describe('CssQuery - Token Lists', function () {
   const matches = (name, value, selector) => {
     const element = document.createElement('div')

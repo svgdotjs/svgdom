@@ -8,6 +8,7 @@ All notable changes to svgdom will be documented in this file.
 
 - Fixed the bounding boxes of ellipses and arcs, including transformed, large and almost closed ones (#149).
 - Class selectors now support escaped characters, non-ASCII characters and commas, such as `.md\:flex` and `.größe` (#148).
+- Tag and attribute names in selectors now support escaped and non-ASCII characters as well, such as `[data-a\:b]`.
 
 ## 0.1.31 - 2026-12-21
 
