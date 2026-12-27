@@ -354,6 +354,33 @@ describe('CssQuery - Escaped Tag and Attribute Names', function () {
   })
 })
 
+describe('CssQuery - xlink Prefix', function () {
+  const xlink = 'http://www.w3.org/1999/xlink'
+
+  it('matches xlink attributes independent of their prefix', function () {
+    for (const name of ['href', 'xlink:href', 'x:href']) {
+      const element = document.createElement('use')
+      element.setAttributeNS(xlink, name, '#a')
+
+      assert(element.matches('[xlink|href="#a"]'), name)
+      assert(!element.matches('[xlink|href="#b"]'), name)
+    }
+  })
+
+  it('matches xlink attributes without a namespace', function () {
+    const element = document.createElement('use')
+    element.setAttribute('xlink:href', '#a')
+    assert(element.matches('[xlink|href="#a"]'))
+  })
+
+  it('does not match attributes outside of the xlink namespace', function () {
+    const element = document.createElement('use')
+    element.setAttribute('href', '#a')
+    element.setAttributeNS('urn:x', 'x:href', '#a')
+    assert(!element.matches('[xlink|href]'))
+  })
+})
+
 describe('CssQuery - Token Lists', function () {
   const matches = (name, value, selector) => {
     const element = document.createElement('div')
