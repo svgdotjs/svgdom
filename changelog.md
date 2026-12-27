@@ -9,6 +9,8 @@ All notable changes to svgdom will be documented in this file.
 - Used the correct radius for the vertical position of points on arcs, which gave ellipses a wrong bounding box unless both radii were the same.
 - Included all extrema of large arcs in their bounding box.
 - Applied transforms to the radii, rotation and direction of arcs, so the bounding boxes of scaled, rotated, skewed or reflected circles, ellipses and arcs are correct.
+- Kept the full extent of circles, ellipses and arcs that a transform flattens to a line, such as `scale(0, 1)`.
+- Large arcs whose end points are very close to each other no longer have an empty bounding box and a length of 0.
 
 ## 0.1.31 - 2026-12-21
 

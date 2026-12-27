@@ -74,4 +74,30 @@ describe('bbox of arcs', () => {
     assertBox(groupBox('path', { d }), 0, -10, 20, 10)
     assertBox(groupBox('path', { d, transform: 'scale(1, -1)' }), 0, 0, 20, 10)
   })
+
+  it('keeps the extent of shapes that are flattened by a transform', () => {
+    const circle = transform => groupBox('circle', { r: 10, transform })
+
+    assertBox(circle('scale(1, 0)'), -10, 0, 20, 0)
+    assertBox(circle('scale(0, 1)'), 0, -10, 0, 20)
+    assertBox(circle('translate(100) scale(1e-20, 1)'), 100, -10, 0, 20)
+    assertBox(circle('scale(0)'), 0, 0, 0, 0)
+
+    // x and y both become x + y
+    const x = 10 * Math.SQRT2
+    assertBox(circle('matrix(1 1 1 1 0 0)'), -x, -x, 2 * x, 2 * x)
+
+    // only the covered half of the circle counts
+    const d = 'M 0 0 A 10 10 0 0 1 20 0'
+    assertBox(groupBox('path', { d, transform: 'scale(0, 1)' }), 0, -10, 0, 10)
+  })
+
+  it('handles large arcs with end points close to each other', () => {
+    const d = 'M 0 0 A 10 10 0 1 1 0.001 0'
+    assertBox(groupBox('path', { d }), -9.9995, -20, 20, 20)
+
+    const path = createSVGDocument().createElement('path')
+    path.setAttribute('d', d)
+    assert(Math.abs(path.getTotalLength() - (20 * Math.PI - 0.001)) < 1e-6)
+  })
 })
