@@ -335,56 +335,16 @@ export class Arc {
   getCloud() {
     if (this.p1.equals(this.p2)) return new PointCloud([this.p1])
 
-    // arc could be rotated. the min and max values then dont lie on multiples of 90 degress but are shifted by the rotation angle
-    // so we first calculate our 0/90 degree angle
-    let θ01 =
-      (Math.atan(((-this.sinφ / this.cosφ) * this.ry) / this.rx) * 180) /
-      Math.PI
-    let θ02 =
-      (Math.atan(((this.cosφ / this.sinφ) * this.ry) / this.rx) * 180) / Math.PI
-    let θ1 = this.theta
-    let θ2 = this.theta2
+    // x and y have their extrema where their derivative by the angle is zero
+    const θx = Math.atan2(-this.ry * this.sinφ, this.rx * this.cosφ)
+    const θy = Math.atan2(this.ry * this.cosφ, this.rx * this.sinφ)
 
-    if (θ1 < 0 || θ2 < 0) {
-      θ1 += 360
-      θ2 += 360
-    }
-
-    if (θ2 < θ1) {
-      const temp = θ1
-      θ1 = θ2
-      θ2 = temp
-    }
-
-    while (θ01 - 90 > θ01) θ01 -= 90
-    while (θ01 < θ1) θ01 += 90
-    while (θ02 - 90 > θ02) θ02 -= 90
-    while (θ02 < θ1) θ02 += 90
-
-    const angleToTest = [
-      θ01,
-      θ02,
-      θ01 + 90,
-      θ02 + 90,
-      θ01 + 180,
-      θ02 + 180,
-      θ01 + 270,
-      θ02 + 270
-    ]
-
-    const points = angleToTest
-      .filter(function (angle) {
-        return angle > θ1 && angle < θ2
-      })
-      .map(
-        function (angle) {
-          while (this.theta < angle) angle -= 360
-          return this.pointAt(((angle - this.theta) % 360) / this.delta) // TODO: replace that call with pointAtAngle
-        }.bind(this)
-      )
-      .concat(this.p1, this.p2)
-
-    return new PointCloud(points)
+    return new PointCloud([
+      this.p1,
+      this.p2,
+      ...this.pointsAtAngle(θx),
+      ...this.pointsAtAngle(θy)
+    ])
   }
 
   length() {
@@ -468,8 +428,23 @@ export class Arc {
 
     return new Point(
       this.cosφ * this.rx * cosθ - this.sinφ * this.ry * sinθ + this.c.x,
-      this.sinφ * this.ry * cosθ + this.cosφ * this.rx * sinθ + this.c.y
+      this.sinφ * this.rx * cosθ + this.cosφ * this.ry * sinθ + this.c.y
     )
+  }
+
+  // Points at the angle (in radians) and opposite of it, as far as the arc covers them
+  pointsAtAngle(θ) {
+    const direction = Math.sign(this.delta)
+    const angle = (θ * 180) / Math.PI
+
+    return [angle, angle + 180]
+      .map(angle => {
+        // distance from the start of the arc in the direction of the arc
+        const distance = (direction * (angle - this.theta)) % 360
+        return (distance < 0 ? distance + 360 : distance) / Math.abs(this.delta)
+      })
+      .filter(t => t < 1)
+      .map(t => this.pointAt(t))
   }
 
   splitAt(t) {
@@ -535,14 +510,49 @@ export class Arc {
   }
 
   transform(matrix) {
+    // The axes of the ellipse after the transformation. They are not perpendicular in general
+    const { a, b, c, d } = matrix
+    const x1 = this.rx * (a * this.cosφ + c * this.sinφ)
+    const y1 = this.rx * (b * this.cosφ + d * this.sinφ)
+    const x2 = this.ry * (c * this.cosφ - a * this.sinφ)
+    const y2 = this.ry * (d * this.cosφ - b * this.sinφ)
+
+    // The singular value decomposition gives the radii and the rotation of the new ellipse
+    const e = (x1 + y2) / 2
+    const f = (x1 - y2) / 2
+    const g = (y1 + x2) / 2
+    const h = (y1 - x2) / 2
+    const q = Math.hypot(e, h)
+    const r = Math.hypot(f, g)
+    const rx = q + r
+    const ry = Math.abs(q - r)
+    // A circle has no direction, only rounding errors would determine it
+    const φ = r > 1e-12 * q ? (Math.atan2(g, f) + Math.atan2(h, e)) / 2 : 0
+
+    // The matrix flattens the ellipse. An arc without a radius is a line between its end points,
+    // but the flattened arc can reach further than that
+    if (ry <= 1e-9 * rx) {
+      const axis = new Point(Math.cos(φ), Math.sin(φ))
+      const θ = Math.atan2(
+        axis.dot(new Point(x2, y2)),
+        axis.dot(new Point(x1, y1))
+      )
+      const points = [this.p1, this.p2, ...this.pointsAtAngle(θ)]
+        .map(point => point.transform(matrix))
+        .sort((p1, p2) => axis.dot(p1) - axis.dot(p2))
+
+      return new Line(points[0], points[points.length - 1])
+    }
+
     return new Arc(
       this.p1.transform(matrix),
       this.p2.transform(matrix),
-      this.rx,
-      this.ry,
-      this.phi,
+      rx,
+      ry,
+      (φ * 180) / Math.PI,
       this.arc,
-      this.sweep
+      // A reflection reverses the direction
+      a * d - b * c < 0 ? !this.sweep : this.sweep
     )
   }
 }
