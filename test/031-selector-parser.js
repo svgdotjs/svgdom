@@ -84,6 +84,65 @@ describe('selector parser', () => {
     assert.deepEqual(parse('[*|größe]'), ['*', 'größe', '*', ''])
   })
 
+  it('parses quoted attribute values with brackets', () => {
+    const values = {
+      '[a="b]c"]': 'b]c',
+      "[a=']']": ']',
+      '[a="[b]" i]': '[b]',
+      '[a= "b]" ]': 'b]',
+      '[a="b]\'c"]': "b]'c"
+    }
+
+    for (const [selector, expected] of Object.entries(values)) {
+      const [[[, compound]]] = parseSelector(`${selector}.d[e="]"]`)
+      assert.deepEqual(
+        compound.attrs.map(attr => attr.value),
+        [expected, ']']
+      )
+      assert.deepEqual(compound.classList, ['d'])
+    }
+
+    assert.throws(() => parseSelector('[a=b]c]'), InvalidSelectorError)
+  })
+
+  it('parses escapes, whitespace and case flags in attribute values', () => {
+    const parse = selector => {
+      const [[[, compound]]] = parseSelector(selector)
+      const [{ operator, value, insensitive }] = compound.attrs
+      return [operator, value, insensitive]
+    }
+
+    assert.deepEqual(parse('[a="b\\"\\]\\5d c"]'), ['=', 'b"]]c', false])
+    assert.deepEqual(parse('[a=b\\:c\\ d]'), ['=', 'b:c d', false])
+    assert.deepEqual(parse('[ a ^= "b"i ]'), ['^=', 'b', true])
+    assert.deepEqual(parse('[a=i]'), ['=', 'i', false])
+    assert.deepEqual(parse('[a=i I]'), ['=', 'i', true])
+    assert.deepEqual(parse('[a=""]'), ['=', '', false])
+    // not allowed by CSS without quotes, but supported here
+    assert.deepEqual(parse('[href=#a]'), ['=', '#a', false])
+    assert.deepEqual(parse('[a=1.5]'), ['=', '1.5', false])
+  })
+
+  it('rejects malformed attribute values', () => {
+    for (const selector of [
+      '[a=]',
+      '[a==b]',
+      '[a!=b]',
+      '[a*b]',
+      '[a=b c]',
+      '[a="b"c]',
+      '[a="b\n"]'
+    ]) {
+      assert.throws(() => parseSelector(selector), InvalidSelectorError)
+    }
+  })
+
+  it('does not join the parts around ids and pseudo-classes', () => {
+    for (const selector of ['.a:not(b)c', '.a:is(b)-c', '#a*', ':not(a)b']) {
+      assert.throws(() => parseSelector(selector), InvalidSelectorError)
+    }
+  })
+
   it('parses classes and attributes in any order', () => {
     const [[[, compound]]] = parseSelector('[a].b\\[c\\][d=e].f')
     assert.deepEqual(compound.classList, ['b[c]', 'f'])

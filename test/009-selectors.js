@@ -381,6 +381,17 @@ describe('CssQuery - xlink Prefix', function () {
   })
 })
 
+describe('CssQuery - Multiple Ids', function () {
+  it('only matches if all ids are the same', function () {
+    const element = document.createElement('div')
+    element.setAttribute('id', 'a')
+
+    assert(element.matches('#a#a'))
+    assert(!element.matches('#a#b'))
+    assert(!element.matches('#b#a'))
+  })
+})
+
 describe('CssQuery - Token Lists', function () {
   const matches = (name, value, selector) => {
     const element = document.createElement('div')

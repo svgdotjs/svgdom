@@ -50,13 +50,6 @@ export function camelCase(s) {
   })
 }
 
-export function removeQuotes(str) {
-  if (str.startsWith('"') || str.startsWith("'")) {
-    return str.slice(1, -1)
-  }
-  return str
-}
-
 export function htmlEntities(str) {
   return String(str)
     .replace(/&/g, '&amp;')
