@@ -307,6 +307,56 @@ describe('CssQuery - Single Selector', function () {
   })
 })
 
+describe('CssQuery - Escaped Class Names', function () {
+  it('matches the element with the unescaped class', function () {
+    const parent = document.createElement('div')
+    const first = document.createElement('div')
+    first.setAttribute('class', 'md:flex größe')
+    const second = document.createElement('div')
+    second.setAttribute('class', 'md:flex a.b')
+    second.setAttribute('x', '')
+    const third = document.createElement('div')
+    third.setAttribute('class', 'md flex a b')
+    third.setAttribute('x', '')
+
+    parent.appendChild(first)
+    parent.appendChild(second)
+    parent.appendChild(third)
+
+    const matches = selector => [...parent.querySelectorAll(selector)]
+
+    assert.deepStrictEqual(matches('.md\\:flex'), [first, second])
+    assert.deepStrictEqual(matches('.md\\:flex:first-child'), [first])
+    assert.deepStrictEqual(matches('.größe'), [first])
+    assert.deepStrictEqual(matches('.a\\.b[x]'), [second])
+    assert.deepStrictEqual(matches('div:not(.md\\:flex)'), [third])
+  })
+})
+
+describe('CssQuery - Token Lists', function () {
+  const matches = (name, value, selector) => {
+    const element = document.createElement('div')
+    element.setAttribute(name, value)
+    return element.matches(selector)
+  }
+
+  it('splits classes at whitespace only', function () {
+    const value = 'grid-cols-[1fr,2fr] a,b\tc\nd\u00a0e'
+
+    assert(matches('class', value, '.grid-cols-\\[1fr\\,2fr\\]'))
+    assert(matches('class', value, '.a\\,b.c.d\u00a0e'))
+    assert(!matches('class', value, '.a'))
+    assert(!matches('class', value, '.d'))
+  })
+
+  it('splits the value for ~= at whitespace only', function () {
+    assert(matches('x', 'a,b c', '[x~="a,b"]'))
+    assert(matches('x', 'a,b c', '[x~="c"]'))
+    assert(!matches('x', 'a,b c', '[x~="a"]'))
+    assert(!matches('x', 'a ', '[x~=""]'))
+  })
+})
+
 describe('CssQuery - Multiple Selectors', function () {
   it('parses a simple selector list', function () {
     const query = new CssQuery('div, span')

@@ -25,6 +25,37 @@ describe('selector parser', () => {
     ])
   })
 
+  it('parses escaped and non-ASCII class names', () => {
+    const classes = {
+      '.md\\:flex': ['md:flex'],
+      '.größe': ['größe'],
+      '.\\31 st': ['1st'],
+      '.w-\\[10px\\].a\\.b': ['w-[10px]', 'a.b'],
+      '.a.b': ['a', 'b']
+    }
+
+    for (const [selector, expected] of Object.entries(classes)) {
+      const [[[, compound]]] = parseSelector(selector)
+      assert.deepEqual(compound.classList, expected)
+    }
+  })
+
+  it('parses attributes and pseudo-classes after an escaped class', () => {
+    const [[[, first]]] = parseSelector('.md\\:flex:first-child')
+    assert.deepEqual(first.classList, ['md:flex'])
+    assert.deepEqual(first.pseudos, [{ name: 'first-child', argument: '' }])
+
+    const [[[, second]]] = parseSelector('.a\\.b[x]')
+    assert.deepEqual(second.classList, ['a.b'])
+    assert.equal(second.attrs[0].name, 'x')
+  })
+
+  it('rejects malformed class names', () => {
+    for (const selector of ['.', '.a.', '.a..b', '.a\\']) {
+      assert.throws(() => parseSelector(selector), InvalidSelectorError)
+    }
+  })
+
   it('supports forgiving selector-list parsing explicitly', () => {
     assert.equal(parseSelector('.valid, ???', { forgiving: true }).length, 1)
     assert.throws(() => parseSelector('.valid, ???'), InvalidSelectorError)
