@@ -356,9 +356,9 @@ export class Arc {
       θ2 = temp
     }
 
-    while (θ01 - 90 > θ01) θ01 -= 90
+    while (θ01 - 90 > θ1) θ01 -= 90
     while (θ01 < θ1) θ01 += 90
-    while (θ02 - 90 > θ02) θ02 -= 90
+    while (θ02 - 90 > θ1) θ02 -= 90
     while (θ02 < θ1) θ02 += 90
 
     const angleToTest = [
@@ -468,7 +468,7 @@ export class Arc {
 
     return new Point(
       this.cosφ * this.rx * cosθ - this.sinφ * this.ry * sinθ + this.c.x,
-      this.sinφ * this.ry * cosθ + this.cosφ * this.rx * sinθ + this.c.y
+      this.sinφ * this.rx * cosθ + this.cosφ * this.ry * sinθ + this.c.y
     )
   }
 
@@ -535,14 +535,35 @@ export class Arc {
   }
 
   transform(matrix) {
+    // The axes of the ellipse after the transformation. They are not perpendicular in general
+    const { a, b, c, d } = matrix
+    const x1 = this.rx * (a * this.cosφ + c * this.sinφ)
+    const y1 = this.rx * (b * this.cosφ + d * this.sinφ)
+    const x2 = this.ry * (c * this.cosφ - a * this.sinφ)
+    const y2 = this.ry * (d * this.cosφ - b * this.sinφ)
+
+    // The singular value decomposition gives the radii and the rotation of the new ellipse
+    const e = (x1 + y2) / 2
+    const f = (x1 - y2) / 2
+    const g = (y1 + x2) / 2
+    const h = (y1 - x2) / 2
+    const q = Math.hypot(e, h)
+    const r = Math.hypot(f, g)
+    // A circle has no direction, only rounding errors would determine it
+    const φ =
+      r > 1e-12 * q
+        ? ((Math.atan2(g, f) + Math.atan2(h, e)) / 2) * (180 / Math.PI)
+        : 0
+
     return new Arc(
       this.p1.transform(matrix),
       this.p2.transform(matrix),
-      this.rx,
-      this.ry,
-      this.phi,
+      q + r,
+      Math.abs(q - r),
+      φ,
       this.arc,
-      this.sweep
+      // A reflection reverses the direction
+      a * d - b * c < 0 ? !this.sweep : this.sweep
     )
   }
 }
