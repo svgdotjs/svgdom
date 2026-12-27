@@ -1,4 +1,3 @@
-import * as regex from '../utils/regex.js'
 import { html } from '../utils/namespaces.js'
 import {
   InvalidSelectorError,
@@ -155,6 +154,9 @@ const nthChild = (argument, node, scope, fromEnd = false) => {
   return nth(node, siblings, parsed.value)
 }
 
+// Only ASCII whitespace separates tokens. Commas and other characters are part of them
+const splitTokens = value => value.split(/[ \n\r\t\f]+/).filter(Boolean)
+
 const lower = a => a.toLowerCase()
 
 // checks if a and b are equal. Is insensitive when i is true
@@ -165,8 +167,7 @@ const eq = (a, b, i) => (i ? lower(a) === lower(b) : a === b)
 // [b] (passed)   is the value of the attribute
 const attributeMatcher = {
   '=': (i, a, b) => eq(a, b, i),
-  '~=': (i, a, b) =>
-    b.split(regex.delimiter).filter(el => eq(el, a, i)).length > 0,
+  '~=': (i, a, b) => splitTokens(b).some(el => eq(el, a, i)),
   '|=': (i, a, b) => eq(a, b, i) || eq(a + '-', b.slice(0, a.length + 1), i),
   '^=': (i, a, b) => (i ? lower(b).startsWith(lower(a)) : b.startsWith(a)),
   '$=': (i, a, b) => (i ? lower(b).endsWith(lower(a)) : b.endsWith(a)),
@@ -322,13 +323,8 @@ export class CssQueryNode {
       return false
     }
 
-    const classList = (node.getAttribute('class') || '')
-      .split(regex.delimiter)
-      .filter(el => !!el.length)
-    if (
-      this.classList.filter(className => classList.indexOf(className) < 0)
-        .length
-    ) {
+    const classList = splitTokens(node.getAttribute('class') || '')
+    if (!this.classList.every(className => classList.includes(className))) {
       return false
     }
 

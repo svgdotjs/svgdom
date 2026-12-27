@@ -333,6 +333,30 @@ describe('CssQuery - Escaped Class Names', function () {
   })
 })
 
+describe('CssQuery - Token Lists', function () {
+  const matches = (name, value, selector) => {
+    const element = document.createElement('div')
+    element.setAttribute(name, value)
+    return element.matches(selector)
+  }
+
+  it('splits classes at whitespace only', function () {
+    const value = 'grid-cols-[1fr,2fr] a,b\tc\nd\u00a0e'
+
+    assert(matches('class', value, '.grid-cols-\\[1fr\\,2fr\\]'))
+    assert(matches('class', value, '.a\\,b.c.d\u00a0e'))
+    assert(!matches('class', value, '.a'))
+    assert(!matches('class', value, '.d'))
+  })
+
+  it('splits the value for ~= at whitespace only', function () {
+    assert(matches('x', 'a,b c', '[x~="a,b"]'))
+    assert(matches('x', 'a,b c', '[x~="c"]'))
+    assert(!matches('x', 'a,b c', '[x~="a"]'))
+    assert(!matches('x', 'a ', '[x~=""]'))
+  })
+})
+
 describe('CssQuery - Multiple Selectors', function () {
   it('parses a simple selector list', function () {
     const query = new CssQuery('div, span')
