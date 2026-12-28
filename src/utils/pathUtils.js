@@ -36,6 +36,7 @@ const pathHandlers = {
     return ret
   },
   T(c, p, r, p0, reflectionIsPossible) {
+    // reflection makes only sense if this command was preceeded by another quadratic command (QT)
     if (reflectionIsPossible) {
       c = [r.x, r.y].concat(c)
     } else {
@@ -58,7 +59,7 @@ const pathHandlers = {
     return ret
   },
   S(c, p, r, p0, reflectionIsPossible) {
-    // reflection makes only sense if this command was preceeded by another beziere command (QTSC)
+    // reflection makes only sense if this command was preceeded by another cubic command (CS)
     if (reflectionIsPossible) {
       c = [r.x, r.y].concat(c)
     } else {
@@ -103,8 +104,9 @@ function pathRegReplace(a, b, c, d) {
   return c + d.replace(regex.dots, ' .')
 }
 
-function isBeziere(obj) {
-  return obj instanceof Cubic
+// A smooth command only reflects the control point of a curve of its own kind
+function canReflect(command, previous) {
+  return { S: 'CS', T: 'QT' }[command]?.includes(previous) ?? false
 }
 
 export const pathParser = array => {
@@ -137,8 +139,8 @@ export const pathParser = array => {
   const p0 = new Point()
   const r = new Point()
   let index = 0
-  const len = array.length
   let s
+  let previous
 
   do {
     // Test if we have a path letter
@@ -152,19 +154,29 @@ export const pathParser = array => {
       s = 'l'
     }
 
+    const command = s.toUpperCase()
+
+    // The flags of an arc need no separator: a5 5 0 0110 0 is a5 5 0 0 1 10 0
+    if (command === 'A') {
+      for (const i of [index + 3, index + 4]) {
+        if (array[i]?.length > 1) {
+          array.splice(i, 1, array[i][0], array[i].slice(1))
+        }
+      }
+    }
+
     arr.push(
       pathHandlers[s].call(
         null,
-        array
-          .slice(index, (index = index + paramCnt[s.toUpperCase()]))
-          .map(parseFloat),
+        array.slice(index, (index = index + paramCnt[command])).map(parseFloat),
         p,
         r,
         p0,
-        isBeziere(arr[arr.length - 1])
+        canReflect(command, previous)
       )
     )
-  } while (len > index)
+    previous = command
+  } while (array.length > index)
 
   return arr
 }

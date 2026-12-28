@@ -4,6 +4,11 @@ All notable changes to svgdom will be documented in this file.
 
 ## Unreleased
 
+### Fixed
+
+- Paths with compact arc flags, such as `a5 5 0 0110 0`, no longer give a bounding box of `NaN`.
+- `S` and `T` in paths only reflect the control point of a curve of the same kind.
+
 ## 0.1.32 - 2026-12-27
 
 ### Fixed
