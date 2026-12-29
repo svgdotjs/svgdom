@@ -4,6 +4,8 @@ All notable changes to svgdom will be documented in this file.
 
 ## Unreleased
 
+## 0.1.33 - 2026-12-29
+
 ### Fixed
 
 - Fixed the bounding boxes and lengths of paths with compact arc flags, such as `a5 5 0 0110 0`, and with `S` or `T` after a curve of the other kind ([#151](https://github.com/svgdotjs/svgdom/pull/151)).

@@ -1,6 +1,6 @@
 {
   "name": "svgdom",
-  "version": "0.1.32",
+  "version": "0.1.33",
   "packageManager": "pnpm@11.26.0",
   "engines": {
     "node": ">=22.13.0"
