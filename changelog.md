@@ -4,6 +4,10 @@ All notable changes to svgdom will be documented in this file.
 
 ## Unreleased
 
+### Fixed
+
+- Transforms with whitespace inside the parentheses or without separators between numbers, such as `translate( 10, 20 )` and `translate(10-20)`, no longer lose arguments or result in `NaN` (#66).
+
 ## 0.1.33 - 2026-12-29
 
 ### Fixed

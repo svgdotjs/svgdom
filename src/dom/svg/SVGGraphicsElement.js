@@ -126,12 +126,7 @@ export class SVGGraphicsElement extends SVGElement {
       .map(function (str) {
         // generate key => value pairs
         const kv = str.trim().split('(')
-        return [
-          kv[0].trim(),
-          kv[1].split(regex.delimiter).map(function (str) {
-            return parseFloat(str.trim())
-          })
-        ]
+        return [kv[0].trim(), (kv[1].match(regex.numbers) || []).map(Number)]
       })
       // merge every transformation into one matrix
       .reduce(function (matrix, transform) {

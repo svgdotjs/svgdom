@@ -4,6 +4,9 @@ export const transforms = /\)\s*,?\s*/
 // split at whitespace and comma
 export const delimiter = /[\s,]+/
 
+// matches every number of a list. Numbers don't need a separator, e.g. 10-5.5.5
+export const numbers = /[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/gi
+
 // matches the rem unit of a length
 export const rem = /rem\s*$/i
 
