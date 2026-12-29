@@ -35,9 +35,9 @@ const pathHandlers = {
 
     return ret
   },
-  T(c, p, r, p0, reflectionIsPossible) {
+  T(c, p, r, p0, previous) {
     // reflection makes only sense if this command was preceeded by another quadratic command (QT)
-    if (reflectionIsPossible) {
+    if ('QT'.includes(previous)) {
       c = [r.x, r.y].concat(c)
     } else {
       c = [p.x, p.y].concat(c)
@@ -58,9 +58,9 @@ const pathHandlers = {
     r.y = reflect.y
     return ret
   },
-  S(c, p, r, p0, reflectionIsPossible) {
+  S(c, p, r, p0, previous) {
     // reflection makes only sense if this command was preceeded by another cubic command (CS)
-    if (reflectionIsPossible) {
+    if ('CS'.includes(previous)) {
       c = [r.x, r.y].concat(c)
     } else {
       c = [p.x, p.y].concat(c)
@@ -83,7 +83,7 @@ const mlhvqtcsa = 'mlhvqtcsaz'.split('')
 
 for (let i = 0, il = mlhvqtcsa.length; i < il; ++i) {
   pathHandlers[mlhvqtcsa[i]] = (function (i) {
-    return function (c, p, r, p0, reflectionIsPossible) {
+    return function (c, p, r, p0, previous) {
       if (i === 'H') c[0] = c[0] + p.x
       else if (i === 'V') c[0] = c[0] + p.y
       else if (i === 'A') {
@@ -95,18 +95,13 @@ for (let i = 0, il = mlhvqtcsa.length; i < il; ++i) {
         }
       }
 
-      return pathHandlers[i](c, p, r, p0, reflectionIsPossible)
+      return pathHandlers[i](c, p, r, p0, previous)
     }
   })(mlhvqtcsa[i].toUpperCase())
 }
 
 function pathRegReplace(a, b, c, d) {
   return c + d.replace(regex.dots, ' .')
-}
-
-// A smooth command only reflects the control point of a curve of its own kind
-function canReflect(command, previous) {
-  return { S: 'CS', T: 'QT' }[command]?.includes(previous) ?? false
 }
 
 export const pathParser = array => {
@@ -139,6 +134,7 @@ export const pathParser = array => {
   const p0 = new Point()
   const r = new Point()
   let index = 0
+  const len = array.length
   let s
   let previous
 
@@ -156,27 +152,26 @@ export const pathParser = array => {
 
     const command = s.toUpperCase()
 
-    // The flags of an arc need no separator: a5 5 0 0110 0 is a5 5 0 0 1 10 0
-    if (command === 'A') {
-      for (const i of [index + 3, index + 4]) {
-        if (array[i]?.length > 1) {
-          array.splice(i, 1, array[i][0], array[i].slice(1))
-        }
+    const params = []
+
+    while (params.length < paramCnt[command]) {
+      const value = array[index]
+      const isFlag =
+        command === 'A' && (params.length === 3 || params.length === 4)
+
+      // The flags of an arc need no separator: a5 5 0 0110 0 is a5 5 0 0 1 10 0
+      if (isFlag && value?.length > 1) {
+        params.push(parseFloat(value[0]))
+        array[index] = value.slice(1)
+      } else {
+        params.push(parseFloat(value))
+        ++index
       }
     }
 
-    arr.push(
-      pathHandlers[s].call(
-        null,
-        array.slice(index, (index = index + paramCnt[command])).map(parseFloat),
-        p,
-        r,
-        p0,
-        canReflect(command, previous)
-      )
-    )
+    arr.push(pathHandlers[s].call(null, params, p, r, p0, previous))
     previous = command
-  } while (array.length > index)
+  } while (len > index)
 
   return arr
 }
