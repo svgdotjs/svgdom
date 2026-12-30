@@ -1,4 +1,4 @@
-import * as regex from '../utils/regex.js'
+import { parseNumbers } from '../utils/strUtils.js'
 import { Point } from './Point.js'
 
 export class Box {
@@ -6,7 +6,7 @@ export class Box {
     var base = [0, 0, 0, 0]
     source =
       typeof source === 'string'
-        ? source.split(regex.delimiter).map(parseFloat)
+        ? parseNumbers(source)
         : Array.isArray(source)
           ? source
           : typeof source === 'object'

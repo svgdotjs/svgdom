@@ -4,6 +4,16 @@ All notable changes to svgdom will be documented in this file.
 
 ## Unreleased
 
+### Changed
+
+- Sped up path parsing, especially for coordinates with many decimal places ([#152](https://github.com/svgdotjs/svgdom/pull/152)).
+
+### Fixed
+
+- Fixed parsing of number lists with extra whitespace or adjacent values, such as `translate( 5 6 )` and `translate(10-5)`, in transforms, boxes, view boxes and text positions ([#66](https://github.com/svgdotjs/svgdom/issues/66), [#152](https://github.com/svgdotjs/svgdom/pull/152)).
+- Paths, polygons and polylines now accept adjacent coordinates such as `10+5`. Path parsing keeps completed segments before an incomplete command, unknown letter or invalid arc flag ([#152](https://github.com/svgdotjs/svgdom/pull/152)).
+- Fixed an infinite loop when coordinates follow a closepath command (`Z` or `z`) without a new command ([#152](https://github.com/svgdotjs/svgdom/pull/152)).
+
 ## 0.1.33 - 2026-12-29
 
 ### Fixed
