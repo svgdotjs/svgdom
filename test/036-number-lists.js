@@ -41,4 +41,12 @@ describe('SVG number lists', () => {
     svg.innerHTML = '<text dx="0 20" dy="0 5">xx</text>'
     assert.deepEqual(box, svg.firstChild.getBBox())
   })
+
+  for (const tag of ['polyline', 'polygon']) {
+    it(`reads adjacent coordinates in ${tag} points`, () => {
+      const shape = createSVGDocument().createElement(tag)
+      shape.setAttribute('points', ' 0,0 1e1+5 .5.5 ')
+      assert.deepEqual(shape.getBBox(), new Box(0, 0, 10, 5))
+    })
+  }
 })
