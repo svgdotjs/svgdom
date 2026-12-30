@@ -9,6 +9,7 @@ import {
   getUnitFactor,
   isLength
 } from '../dom/svg/SVGLength.js'
+import { matrixFactory } from '../dom/svg/SVGMatrix.js'
 import { NoBox } from '../other/Box.js'
 import { NodeIterator } from './NodeIterator.js'
 import { NodeFilter } from '../dom/NodeFilter.js'
@@ -74,10 +75,13 @@ const getPathSegments = (node, rbox) => {
       const ref = node.getAttribute('href') || node.getAttribute('xlink:href')
       // Get the actual referenced Node
       const refNode = node.getRootNode().querySelector(ref)
-      // Get the BBox of the referenced element and apply the viewbox of <use>
-      // TODO: Do we need to apply the transformations of the element?
-      // Check bbox of transformed element which is reused with <use>
-      return getSegments(refNode).transform(node.generateViewBoxMatrix())
+      const x = parseFloat(node.getAttribute('x')) || 0
+      const y = parseFloat(node.getAttribute('y')) || 0
+      // The referenced element is rendered like a child of <use>: its own
+      // transformations apply first, then it is moved by x and y of <use>
+      return getSegments(refNode, true).transform(
+        matrixFactory(1, 0, 0, 1, x, y)
+      )
     }
     case 'tspan':
     case 'text':
