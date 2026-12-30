@@ -1,5 +1,6 @@
 import * as pathUtils from './pathUtils.js'
 import * as regex from './regex.js'
+import { parseNumbers } from './strUtils.js'
 import * as textUtils from './textUtils.js'
 import * as defaults from './defaults.js'
 import {
@@ -163,11 +164,8 @@ const isNotEmptyBox = box =>
 const viewportSize = (node, axis) => {
   const viewport = node.viewportElement
   if (!viewport) return 0
-  const viewBox = viewport
-    .getAttribute('viewBox')
-    ?.trim()
-    .split(regex.delimiter)
-  if (viewBox?.length === 4) return Number(viewBox[axis === 'x' ? 2 : 3])
+  const viewBox = parseNumbers(viewport.getAttribute('viewBox'))
+  if (viewBox.length === 4) return viewBox[axis === 'x' ? 2 : 3]
 
   const size = viewport.getAttribute(axis === 'x' ? 'width' : 'height')
   return size
@@ -207,10 +205,9 @@ const resolveLength = (node, length, axis) => {
 }
 
 const getLengths = (node, attribute, axis) =>
-  (node.getAttribute(attribute) || '')
-    .split(regex.delimiter)
-    .filter(length => length !== '')
-    .map(length => resolveLength(node, length, axis))
+  (node.getAttribute(attribute)?.match(regex.lengths) || []).map(length =>
+    resolveLength(node, length, axis)
+  )
 
 // This function either updates pos, dx and dy (when its an element) or calculates the boxes for text with the passed arguments
 // All arguments are passed by reference so dont overwrite them (treat them as const!)

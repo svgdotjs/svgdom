@@ -1,6 +1,7 @@
 import { SVGElement } from './SVGElement.js'
 import { getSegments } from '../../utils/bboxUtils.js'
 import * as regex from '../../utils/regex.js'
+import { parseNumbers } from '../../utils/strUtils.js'
 import { SVGMatrix } from './SVGMatrix.js'
 
 // Map matrix array to object
@@ -18,10 +19,7 @@ export class SVGGraphicsElement extends SVGElement {
       return new SVGMatrix()
     }
 
-    let view = (this.getAttribute('viewBox') || '')
-      .split(regex.delimiter)
-      .map(parseFloat)
-      .filter(el => !isNaN(el))
+    let view = parseNumbers(this.getAttribute('viewBox'))
     const width = parseFloat(this.getAttribute('width')) || 0
     const height = parseFloat(this.getAttribute('height')) || 0
     const x = parseFloat(this.getAttribute('x')) || 0
@@ -126,7 +124,7 @@ export class SVGGraphicsElement extends SVGElement {
       .map(function (str) {
         // generate key => value pairs
         const kv = str.trim().split('(')
-        return [kv[0].trim(), (kv[1].match(regex.numbers) || []).map(Number)]
+        return [kv[0].trim(), parseNumbers(kv[1])]
       })
       // merge every transformation into one matrix
       .reduce(function (matrix, transform) {

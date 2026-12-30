@@ -6,7 +6,7 @@ All notable changes to svgdom will be documented in this file.
 
 ### Fixed
 
-- Transforms with whitespace inside the parentheses or without separators between numbers, such as `translate( 10, 20 )` and `translate(10-20)`, no longer lose arguments or result in `NaN` (#66).
+- Fixed parsing of number lists with extra whitespace or adjacent values, such as `translate( 5 6 )` and `translate(10-5)`, in transforms, boxes, view boxes and text positions ([#66](https://github.com/svgdotjs/svgdom/issues/66), [#152](https://github.com/svgdotjs/svgdom/pull/152)).
 
 ## 0.1.33 - 2026-12-29
 

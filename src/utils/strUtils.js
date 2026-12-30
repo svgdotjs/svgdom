@@ -1,3 +1,7 @@
+import { numbers } from './regex.js'
+
+export const parseNumbers = value => (value?.match(numbers) || []).map(Number)
+
 // Ensure to six-based hex
 export const fullHex = function (hex) {
   return hex.length === 4
