@@ -10,7 +10,7 @@ export class EventTarget {
     if (!(type in this[$].listeners)) {
       this[$].listeners[type] = []
     }
-    this[$].listeners[type].push(callback)
+    this[$].listeners[type].push({ callback, removed: false })
   }
 
   dispatchEvent(event) {
@@ -21,8 +21,10 @@ export class EventTarget {
     var stack = this[$].listeners[event.type]
     event.target = this
 
-    stack.forEach(function (el) {
-      el(event)
+    // Listeners can add and remove listeners, so walk a copy and leave out the
+    // ones that were removed before their turn.
+    stack.slice().forEach(function ({ callback, removed }) {
+      if (!removed) callback(event)
     })
 
     return !event.defaultPrevented
@@ -35,7 +37,8 @@ export class EventTarget {
 
     var stack = this[$].listeners[type]
     for (var i = 0, il = stack.length; i < il; i++) {
-      if (stack[i] === callback) {
+      if (stack[i].callback === callback) {
+        stack[i].removed = true
         stack.splice(i, 1)
         return
       }
