@@ -388,17 +388,15 @@ export class Arc {
   }
 
   length() {
+    return this.lengthAt()
+  }
+
+  lengthAt(t = 1) {
     if (this.p1.equals(this.p2)) return 0
 
     const start = (this.theta / 180) * Math.PI
-    const end = (this.theta2 / 180) * Math.PI
-    const speed = angle => {
-      const sin = Math.sin(angle)
-      const cos = Math.cos(angle)
-      const dx = -this.cosφ * this.rx * sin - this.sinφ * this.ry * cos
-      const dy = -this.sinφ * this.rx * sin + this.cosφ * this.ry * cos
-      return Math.hypot(dx, dy)
-    }
+    const end = ((this.theta + t * this.delta) / 180) * Math.PI
+    const speed = angle => this.speedAt(angle)
 
     const simpson = (a, b, fa, fm, fb) => ((b - a) / 6) * (fa + 4 * fm + fb)
     const integrate = (a, b, fa, fm, fb, estimate, tolerance, depth) => {
@@ -470,6 +468,39 @@ export class Arc {
       this.cosφ * this.rx * cosθ - this.sinφ * this.ry * sinθ + this.c.x,
       this.sinφ * this.rx * cosθ + this.cosφ * this.ry * sinθ + this.c.y
     )
+  }
+
+  pointAtLength(len) {
+    const length = this.length()
+    let min = 0
+    let max = 1
+    // Exact for circles. For ellipses, improve t until the length up to it fits
+    let t = len / length
+
+    for (let i = 0; i < 50; ++i) {
+      const error = this.lengthAt(t) - len
+      if (Math.abs(error) <= 1e-7 * length) break
+
+      if (error < 0) min = t
+      else max = t
+
+      // Newton's method, or the middle if it leaves the range
+      const angle = ((this.theta + t * this.delta) / 180) * Math.PI
+      const speed = (this.speedAt(angle) * Math.abs(this.delta) * Math.PI) / 180
+      const next = t - error / speed
+      t = next > min && next < max ? next : (min + max) / 2
+    }
+
+    return this.pointAt(t)
+  }
+
+  // Length covered per radian at an angle (in radians)
+  speedAt(angle) {
+    const sin = Math.sin(angle)
+    const cos = Math.cos(angle)
+    const dx = -this.cosφ * this.rx * sin - this.sinφ * this.ry * cos
+    const dy = -this.sinφ * this.rx * sin + this.cosφ * this.ry * cos
+    return Math.hypot(dx, dy)
   }
 
   // Points at the angle (in radians) and opposite of it, as far as the arc covers them
@@ -733,6 +764,22 @@ class Cubic {
     )
   }
 
+  pointAtLength(len) {
+    let t = 0
+
+    // Walk along the same flat pieces which are used to measure the length
+    for (const curve of this.makeFlat(1)) {
+      const length = curve.p2.sub(curve.p1).abs()
+      if (length >= len) {
+        return this.pointAt(t + (length && (len / length) * curve.t_value))
+      }
+      len -= length
+      t += curve.t_value
+    }
+
+    return this.pointAt(1)
+  }
+
   splitAt(z) {
     const x = this.splitAtScalar(z, 'x')
     const y = this.splitAtScalar(z, 'y')
@@ -835,6 +882,10 @@ class Line {
     return this.p1.add(vec)
   }
 
+  pointAtLength(len) {
+    return this.pointAt(len / (this.length() || 1))
+  }
+
   toPath() {
     return ['M', this.p1.x, this.p1.y, this.p2.x, this.p2.y].join(' ')
   }
@@ -886,9 +937,7 @@ export const pointAtLength = function (d, len) {
 
   const length = segLengths.reduce((l, c) => l + c, 0)
 
-  let i = 0
-
-  let t = len / length
+  const t = len / length
 
   // FIXME: Pop Move before using shortcut?
   // shortcut for trivial cases
@@ -906,21 +955,11 @@ export const pointAtLength = function (d, len) {
   // remove move commands at the very end of the path
   while (segs[segs.length - 1] instanceof Move) segs.pop()
 
-  let segEnd = 0
+  // The last segment also takes what is left because of rounding errors
+  let i = 0
+  while (i < segs.length - 1 && len >= segLengths[i]) len -= segLengths[i++]
 
-  for (const il = segLengths.length; i < il; ++i) {
-    const k = segLengths[i] / length
-    segEnd += k
-
-    if (segEnd > t) {
-      break
-    }
-  }
-
-  const ratio = length / segLengths[i]
-  t = ratio * (t - segEnd) + 1
-
-  return segs[i].pointAt(t).native()
+  return segs[i].pointAtLength(len).native()
 }
 
 export const length = function (d) {
