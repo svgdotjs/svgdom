@@ -1,7 +1,7 @@
 export class Event {
-  constructor(type) {
+  constructor(type, props) {
     this.type = type
-    this.cancelable = false
+    this.cancelable = Boolean(props?.cancelable)
     this.defaultPrevented = false
     this.target = null
   }
